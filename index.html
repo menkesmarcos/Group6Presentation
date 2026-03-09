@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Premium Corporate Flex Living · Majadahonda</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --navy:#0B1E36;--navy-deep:#05101E;--slate:#374151;--slate2:#4B5563;
+    --gold:#D4AF37;--white:#F3F4F6;
+    --blue:#60a5fa;--green:#34d399;--red:#f87171;--purple:#a78bfa;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;overflow:hidden;background:var(--navy-deep);
+    font-family:'DM Sans',sans-serif;color:var(--white);}
+  h1,h2,h3,h4{font-family:'Playfair Display',serif;}
+
+  /* SCROLLBARS */
+  ::-webkit-scrollbar{width:3px;height:3px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--gold);border-radius:2px;}
+
+  /* SLIDES */
+  .slide{display:none;flex-direction:column;flex:1;min-height:0;overflow:hidden;}
+
+  /* TABLE */
+  .tbl-head th{
+    background:var(--gold);color:var(--navy);
+    padding:9px 14px;text-align:left;font-weight:700;font-size:12px;
+    position:sticky;top:0;z-index:2;white-space:nowrap;
+  }
+  .tbl-body tr:nth-child(even){background:rgba(55,65,81,0.55);}
+  .tbl-body tr:nth-child(odd){background:var(--slate);}
+  .tbl-body td{
+    padding:9px 14px;font-size:13px;line-height:1.5;
+    border-bottom:1px solid rgba(212,175,55,0.12);vertical-align:top;
+  }
+  .c-essential{color:#4ade80;font-weight:700;}
+  .c-high{color:var(--gold);font-weight:600;}
+  .c-rec{color:var(--blue);}
+  .c-flex{color:var(--gold);font-weight:700;}
+  .c-verdict{color:var(--gold);font-weight:800;font-size:13.5px;}
+
+  /* CHART WRAPPER — position:relative + overflow:hidden is the core fix */
+  /* canvas is positioned absolute — it can NEVER push the parent to expand */
+  .chart-wrap{
+    position:relative;flex:1;min-height:0;overflow:hidden;
+    background:rgba(55,65,81,0.25);border-radius:10px;
+    border:1px solid rgba(212,175,55,0.2);
+  }
+  .chart-wrap canvas{
+    position:absolute !important;
+    inset:0 !important;
+    width:100% !important;
+    height:100% !important;
+  }
+  /* Labelled chart wrapper — canvas pushed down to make room for label */
+  .chart-wrap-labelled{
+    position:relative;flex:1;min-height:0;overflow:hidden;
+    background:rgba(55,65,81,0.25);border-radius:10px;
+    border:1px solid rgba(212,175,55,0.2);
+    display:flex;flex-direction:column;
+  }
+  .chart-wrap-labelled .clabel{
+    flex-shrink:0;text-align:center;font-size:10px;
+    color:var(--gold);padding:6px 0 2px;
+  }
+  .chart-wrap-labelled .cinner{
+    position:relative;flex:1;min-height:0;overflow:hidden;
+  }
+  .chart-wrap-labelled .cinner canvas{
+    position:absolute !important;inset:0 !important;
+    width:100% !important;height:100% !important;
+  }
+
+  /* KPI BOX */
+  .kpi-box{
+    background:rgba(55,65,81,0.45);border:1px solid rgba(212,175,55,0.3);
+    border-radius:8px;padding:10px 14px;text-align:center;
+  }
+  /* NAV */
+  .nav-btn{
+    padding:6px 20px;border-radius:5px;font-size:11px;font-weight:800;
+    cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif;
+    border:none;letter-spacing:.5px;
+  }
+  .nav-btn:disabled{opacity:.25;cursor:default;}
+  .nav-prev{background:rgba(212,175,55,.12);border:1.5px solid var(--gold)!important;color:var(--gold);}
+  .nav-next{background:var(--gold);color:var(--navy);}
+  .pdot{height:6px;border-radius:3px;cursor:pointer;transition:all .2s;}
+  .sbadge{
+    display:inline-flex;align-items:center;padding:2px 10px;border-radius:3px;
+    font-size:8.5px;font-weight:800;letter-spacing:1.2px;font-family:'DM Sans',sans-serif;
+  }
+
+  /* ── PRESENTATION TYPOGRAPHY SYSTEM ── */
+  /* These are calibrated for a 1280×720 container */
+  .slide-title{
+    font-family:'Playfair Display',serif;
+    font-size:22px;font-weight:800;line-height:1.25;
+    color:var(--white);flex-shrink:0;
+  }
+  .slide-sub{
+    font-size:13px;font-weight:500;color:var(--gold);
+    letter-spacing:.4px;line-height:1.4;flex-shrink:0;
+  }
+  .bullet-text{
+    font-family:'DM Sans',sans-serif;
+    font-size:14px;line-height:1.65;
+    color:var(--white);opacity:.93;
+  }
+  .bdot{
+    width:6px;height:6px;min-width:6px;
+    background:var(--gold);border-radius:50%;
+    margin-top:8px;flex-shrink:0;
+  }
+  .gold-divider{
+    height:2px;border-radius:2px;
+    background:linear-gradient(90deg,var(--gold),transparent);
+    flex-shrink:0;
+  }
+</style>
+</head>
+
+<!-- ════════════════════════════════════════════════════
+     OUTER: full viewport, very dark bg, centres the deck
+     ════════════════════════════════════════════════════ -->
+<body style="display:flex;align-items:center;justify-content:center;
+  width:100vw;height:100vh;overflow:hidden;background:#05101E;">
+
+  <!-- DECK: strict 16:9, never expands past 1280px -->
+  <div id="deck"
+       style="width:100%;max-width:1280px;aspect-ratio:16/9;
+              background:var(--navy);border-radius:12px;
+              overflow:hidden;display:flex;flex-direction:column;
+              box-shadow:0 32px 90px rgba(0,0,0,.8);">
+
+    <!-- HEADER -->
+    <div style="flex-shrink:0;background:linear-gradient(90deg,#0d2340,var(--navy));
+      border-bottom:2px solid var(--gold);padding:6px 20px;
+      display:flex;align-items:center;justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="sectionBadge" class="sbadge"></span>
+        <span style="color:var(--gold);font-size:8px;opacity:.6;font-weight:500;letter-spacing:.6px;">
+          PREMIUM CORPORATE FLEX LIVING · MONTE DEL PILAR · MAJADAHONDA
+        </span>
+      </div>
+      <span id="slideCounter" style="color:var(--white);font-size:9px;opacity:.45;"></span>
+    </div>
+
+    <!-- SLIDES CONTAINER -->
+    <div id="slidesContainer"
+         style="flex:1;min-height:0;overflow:hidden;
+                display:flex;flex-direction:column;"></div>
+
+    <!-- FOOTER -->
+    <div style="flex-shrink:0;border-top:1px solid rgba(212,175,55,.2);
+      padding:6px 20px;display:flex;align-items:center;
+      justify-content:space-between;background:rgba(11,30,54,.97);">
+      <div id="progressDots" style="display:flex;gap:3px;align-items:center;"></div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="btnPrev" class="nav-btn nav-prev" onclick="navigate(-1)">← PREV</button>
+        <span id="footerCounter"
+              style="color:var(--gold);font-size:10px;font-weight:700;
+                     min-width:48px;text-align:center;"></span>
+        <button id="btnNext" class="nav-btn nav-next" onclick="navigate(1)">NEXT →</button>
+      </div>
+    </div>
+
+  </div>
+</body>
+
+<script>
+// ─────────────────────────────────────────────
+// PALETTE
+// ─────────────────────────────────────────────
+const N='#0B1E36',SL='#374151',SL2='#4B5563',
+      GO='#D4AF37',WH='#F3F4F6',
+      BL='#60a5fa',GR='#34d399',RE='#f87171',PU='#a78bfa';
+
+const SEC_COLOR={
+  'OVERVIEW':GO,'METROPOLITAN ANALYSIS':BL,
+  'MACRO ANALYSIS':GR,'MICRO ANALYSIS':RE,'CONCLUSIONS':GO
+};
+const GRID='rgba(75,85,99,.35)';
+
+// ─────────────────────────────────────────────
+// SLIDE DATA (27 slides, identical to previous)
+// ─────────────────────────────────────────────
+const SLIDES=[
+/* 0 */ {sec:'OVERVIEW',type:'title'},
+
+/* 1 */ {sec:'METROPOLITAN ANALYSIS',type:'ct',
+ title:'Madrid PEI Growth Indices (2013–2023)',
+ sub:'Population, Employment &amp; Income — Indexed to 100',
+ bullets:[
+  'Employment index grew to <b>122.94</b> vs. Population index at only <b>105.61</b> — a 17-point divergence confirming employment-led metropolitan expansion.',
+  'Income index reached <b>123.58</b>, tracking employment closely but masking real-wage stagnation.',
+  'Inflation over the period: ~25% (INE). Nominal income gain: 23.5% → <b>real purchasing power essentially flat</b>.',
+  'Demand-induced growth model: Madrid attracts external labour to satisfy industry needs.',
+  'Key RE implication: low-vacancy environment and persistent housing demand pressure.'
+ ],ct:'line',
+ cl:['2013','2015','2017','2019','2021','2023'],
+ cd:[
+  {label:'Employment',data:[100,103.80,106.74,114.50,115.67,122.94],borderColor:GO,backgroundColor:'transparent',borderWidth:2.5,pointRadius:3,tension:.35},
+  {label:'Population',data:[100,99.10,100.18,102.58,103.94,105.61],borderColor:BL,backgroundColor:'transparent',borderWidth:2,pointRadius:3,tension:.35},
+  {label:'Income',data:[100,101.80,104.18,107.48,114.09,123.58],borderColor:GR,backgroundColor:'transparent',borderWidth:2,pointRadius:3,tension:.35}
+ ],co:{yMin:94,yMax:130}},
+
+/* 2 */ {sec:'METROPOLITAN ANALYSIS',type:'ct',
+ title:'Madrid Population Dynamics (2013–2023)',
+ sub:'Total Population (000s) — Community of Madrid',
+ bullets:[
+  'Population declined 2014–2015 — outward migration intensified amid economic uncertainty.',
+  'Steady recovery 2016–2019 aligned with improved migration inflows and economic performance.',
+  '<b>New population peak: ~6.86M by 2023</b> — migration-fuelled expansion, not natural growth.',
+  'COVID-19 disruption visible in 2020–2021 but structurally brief; recovery complete by 2022.',
+  'Birth rate 7.7/1,000 inhabitants — natural growth alone insufficient to sustain expansion.'
+ ],ct:'line',
+ cl:['2013','2015','2017','2019','2021','2023'],
+ cd:[{label:'Population (000s)',data:[6495.6,6437,6507.2,6663.4,6751.3,6859.9],
+   borderColor:GO,backgroundColor:'rgba(212,175,55,.08)',fill:true,borderWidth:2.5,pointRadius:3,tension:.35}],
+ co:{yMin:6350,yMax:7000}},
+
+/* 3 */ {sec:'METROPOLITAN ANALYSIS',type:'ct',
+ title:'Employment by Economic Sector (2013 vs 2023)',
+ sub:'Workers (000s) — Community of Madrid',
+ bullets:[
+  '<b>Retail &amp; Hospitality</b> remains the largest sector (706k → 847k workers).',
+  'Scientific, Technical &amp; Administrative is the fastest-growing services cluster.',
+  'Public Administration stable at ~600–728k — structural public employment floor.',
+  '<b>Real Estate sector employment nearly doubled</b> (16.8k → 37.8k) with minimal income gains — labour-intensive.',
+  'Manufacturing structurally small: Location Quotient persistently below 1.0.'
+ ],ct:'bar-h',
+ cl:['Retail &amp; Hosp.','Public Admin.','Sci/Tech/Admin','Manufacturing','Construction','Financial','Info &amp; Comm.','Real Estate'],
+ cd:[
+  {label:'2013',data:[706.4,603.9,403.3,216.8,137.1,129.9,208.7,16.8],backgroundColor:SL2},
+  {label:'2023',data:[847.1,728.1,515.3,264.3,197.9,163.4,227.4,37.8],backgroundColor:GO}
+ ],co:{}},
+
+/* 4 */ {sec:'METROPOLITAN ANALYSIS',type:'ct',
+ title:'Location Quotient Evolution (2013–2024)',
+ sub:'Sectoral Concentration Relative to Spain (LQ = 1 = national parity)',
+ bullets:[
+  '<b>Info &amp; Communication: LQ 3.27→1.93</b> — declining but structurally dominant hub.',
+  'Financial &amp; Insurance: consistently overrepresented, peaking at 3.15.',
+  '<b>Real Estate: 0.68→1.49</b> — dramatic structural strengthening from under- to over-represented.',
+  'Manufacturing: persistently below 1.0 — structurally limited role in Madrid\'s economy.',
+  'Professional &amp; Technical Services: stable above-unity position (1.27–1.42).'
+ ],ct:'line',
+ cl:['2013','2016','2019','2022','2024'],
+ cd:[
+  {label:'Info &amp; Comm.',data:[3.27,3.23,2.85,2.51,1.93],borderColor:BL,backgroundColor:'transparent',borderWidth:2.5,pointRadius:4,tension:.3},
+  {label:'Financial',data:[2.36,2.67,2.66,3.15,2.23],borderColor:GO,backgroundColor:'transparent',borderWidth:2.5,pointRadius:4,tension:.3},
+  {label:'Real Estate',data:[0.68,0.70,1.01,0.70,1.49],borderColor:RE,backgroundColor:'transparent',borderWidth:2.5,pointRadius:4,tension:.3},
+  {label:'Manufacturing',data:[0.79,0.69,0.74,0.83,0.63],borderColor:SL2,backgroundColor:'transparent',borderWidth:1.5,pointRadius:3,tension:.3},
+  {label:'Professional',data:[1.27,1.19,1.13,1.20,1.42],borderColor:GR,backgroundColor:'transparent',borderWidth:2,pointRadius:3,tension:.3}
+ ],co:{yMin:0,yMax:3.8}},
+
+/* 5 */ {sec:'METROPOLITAN ANALYSIS',type:'ct',
+ title:'Shift-Share Analysis: Madrid 2013–2024',
+ sub:'Decomposition of Net Job Creation by Component (000s jobs)',
+ bullets:[
+  'Total new jobs 2013–2024: <b>673,100</b>. Share Effect (national growth): ~491,580 (~73%).',
+  'Wholesale &amp; Retail: massive competitive advantage <b>(+96,610)</b> — Spain\'s premier commercial hub.',
+  'Info &amp; Communication: severe <b>negative</b> competitive effect (−78,841) — grew 21% in Madrid vs. 59% nationally.',
+  'Professional Activities: strong positive industry effect (+53,235) — rapidly growing sector nationally.',
+  'Construction &amp; Real Estate: positive industry effects reflecting national building cycle recovery.'
+ ],ct:'bar-h-stacked',
+ cl:['Info &amp; Comm.','Retail &amp; Hosp.','Professional','Construction','Financial','Real Estate','Public Admin.','Manufacturing'],
+ cd:[
+  {label:'Share Effect',data:[41800,140880,80660,27400,23900,3360,120780,43300],backgroundColor:BL,stack:'s'},
+  {label:'Industry Effect',data:[81602,-43090,53235,15763,-34423,8390,18997,-14993],backgroundColor:GO,stack:'s'},
+  {label:'Competitive Effect',data:[-78841,96610,-6159,7000,30643,12309,-557,15298],backgroundColor:RE,stack:'s'}
+ ],co:{}},
+
+/* 6 */ {sec:'METROPOLITAN ANALYSIS',type:'table',
+ title:'Metro Growth → Real Estate Implications',
+ sub:'Summary Matrix: Key Evidence and Asset-Class Implications',
+ th:['Indicator','Key Evidence (2013–2024)','Interpretation','RE Implication'],
+ tr:[
+  ['Employment vs Population','+22.9% employment vs +5.6% population','Employment-led metro growth','Sustained demand, low vacancy'],
+  ['Income vs Inflation','+23.6% income vs +25% inflation','Real wage stagnation','Mid-range residential demand'],
+  ['Real Estate Income/Emp.','Employment index 225 vs income ~109','Labour-intensive sectoral growth','High volume, constrained pricing'],
+  ['Sectoral LQ (RE)','Real estate LQ from 0.68 → 1.49','Structural strengthening','Persistent role in metro economy'],
+  ['Shift-Share Drivers','~73% of jobs driven by national growth','Dependence on national cycle','Cyclical sensitivity, resilient'],
+  ['Competitive Effect','+96,610 in Retail (Madrid advantage)','Local locational advantage','Spatially concentrated opportunity']
+ ]},
+
+/* 7 */ {sec:'MACRO ANALYSIS',type:'ct',
+ title:'Competitive Market Area: Company Density',
+ sub:'Companies per 1,000 Inhabitants — Northwest Metropolitan Corridor',
+ bullets:[
+  '<b>Pozuelo de Alarcón: 120.7</b> — highest density; high value-added; corporate/institutional functions.',
+  '<b>Las Rozas: 107.3</b> — hybrid commercial identity; Las Rozas Village; Oracle, ING Direct.',
+  'Villanueva de la Cañada: 94.7 — balanced residential/local services; educational institutions.',
+  '<b>Majadahonda: 90.6</b> — strong residential + active service economy; above CoM average.',
+  'Villanueva del Pardillo: 75.7 — predominantly residential; high commuter dependence.',
+  '<b>Community of Madrid average: ~67</b> — all five municipalities outperform the benchmark.'
+ ],ct:'bar',
+ cl:['Pozuelo','Las Rozas','Vva. Cañada','Majadahonda','Vva. Pardillo','CoM Avg.'],
+ cd:[{label:'Companies/1,000',data:[120.7,107.3,94.7,90.6,75.7,67],backgroundColor:[GO,GO,GO,GO,GO,SL2]}],
+ co:{yMin:0,yMax:145}},
+
+/* 8 */ {sec:'MACRO ANALYSIS',type:'ct',
+ title:'Average Gross Income by Municipality (AEAT IRPF 2021)',
+ sub:'Income-based Market Area Refinement — Core vs. Excluded Municipalities',
+ bullets:[
+  '<b>Pozuelo de Alarcón: >€70,000</b> — Core high-income benchmark.',
+  'Majadahonda ~€57.1k | Las Rozas ~€53.6k | Vva. Cañada ~€51.9k — Core market area.',
+  'Villanueva del Pardillo ~€41.4k — Adjacent; retained for functional compatibility.',
+  '<b>Southern municipalities excluded</b>: Alcorcón €33.5k / Móstoles €32k / Leganés €31.8k.',
+  'City of Madrid (~€41k) and Boadilla del Monte (~€56k) excluded — distinct structural dynamics.'
+ ],ct:'bar-h-colored',
+ cl:['Pozuelo','Majadahonda','Boadilla','Las Rozas','Vva. Cañada','Vva. Pardillo','City Madrid','Alcorcón','Getafe','Móstoles','Leganés'],
+ cd:[{label:'Avg. Gross Income (€)',data:[80200,57100,56000,53600,51900,41400,41000,33500,33000,32000,31800],
+   backgroundColor:[GO,GO,SL2,GO,GO,BL,SL2,RE,RE,RE,RE]}],co:{}},
+
+/* 9 */ {sec:'MACRO ANALYSIS',type:'ct',
+ title:'Population Projections: Market Area (2020–2030)',
+ sub:'Five-Municipality Aggregate — Extrapolated from INE Historical Growth Rates',
+ bullets:[
+  'Total market area 2026 (est.): <b>307,023</b> | 2030 (projected): <b>316,054</b>.',
+  'Majadahonda 2026→2030: 74,153 → 75,455 (+1,302 residents).',
+  'Pozuelo de Alarcón: 90,291 → 92,375 (+2,084 residents).',
+  '<b>Las Rozas: 99,885 → 103,104 (+3,219)</b> — fastest-growing municipality.',
+  'Aggregate market-area growth 2026–2030: <b>+9,031 residents</b> — steady migration-supported expansion.'
+ ],ct:'line',
+ cl:['2020','2022','2024','2026','2028','2030'],
+ cd:[
+  {label:'Majadahonda',data:[72155,72179,74355,74153,74804,75455],borderColor:GO,backgroundColor:'transparent',borderWidth:2.5,pointRadius:3,tension:.35},
+  {label:'Pozuelo',data:[87165,87728,89378,90291,91333,92375],borderColor:BL,backgroundColor:'transparent',borderWidth:2,pointRadius:3,tension:.35},
+  {label:'Las Rozas',data:[96113,95725,98590,99885,101494,103104],borderColor:GR,backgroundColor:'transparent',borderWidth:2,pointRadius:3,tension:.35},
+  {label:'Vva. Cañada',data:[22115,22580,23799,24103,24740,25378],borderColor:RE,backgroundColor:'transparent',borderWidth:1.5,pointRadius:2,tension:.35},
+  {label:'Vva. Pardillo',data:[17396,17370,18086,18591,19167,19742],borderColor:PU,backgroundColor:'transparent',borderWidth:1.5,pointRadius:2,tension:.35}
+ ],co:{yMin:15000,yMax:110000}},
+
+/* 10 */ {sec:'MACRO ANALYSIS',type:'ct',
+ title:'Household Size Trend &amp; Weighted Average (2020–2030)',
+ sub:'Declining Household Size → Structural Driver of New Housing Demand',
+ bullets:[
+  'Weighted average HH size <b>2026: 2.68</b> → <b>2030: 2.64</b> — continuous structural decline.',
+  'Majadahonda: 2.58→2.54 | Pozuelo: 2.66→2.62 | Las Rozas: 2.72→2.68.',
+  'Villanueva de la Cañada: 2.79→2.75 | Villanueva del Pardillo: 2.89→2.85.',
+  '<b>Smaller households generate more housing demand from the same population base.</b>',
+  'Structural driver independent of migration cycles — creates persistent baseline demand.'
+ ],ct:'bar-grouped',
+ cl:['Majadahonda','Pozuelo','Las Rozas','Vva. Cañada','Vva. Pardillo','Wtd. Avg.'],
+ cd:[
+  {label:'2020',data:[2.61,2.69,2.75,2.82,2.92,2.71],backgroundColor:SL2},
+  {label:'2026',data:[2.58,2.66,2.72,2.79,2.89,2.68],backgroundColor:BL},
+  {label:'2030',data:[2.54,2.62,2.68,2.75,2.85,2.64],backgroundColor:GO}
+ ],co:{yMin:2.4,yMax:3.1}},
+
+/* 11 */ {sec:'MACRO ANALYSIS',type:'housing-gap'},
+
+/* 12 */ {sec:'MACRO ANALYSIS',type:'table',
+ title:'Available Supply Calculation (2026–2030)',
+ sub:'S_available = CT+i + (V·TST – V*·ST) – V*(S_T+N – S_N) – (d·S_T)',
+ th:['Supply Component','Formula','Value (units)'],
+ tr:[
+  ['Expected New Completions 2026–2030','C(2026) + … + C(2030)','3,250'],
+  ['(+) Excess Vacant Stock','V(2026)·S(2026) – V*(2026) = 7,239 – 4,137','+3,103'],
+  ['(−) Additional Structural Vacancy Required','V*(S(2030) – S(2026)) = 4,241 – 2,697','−1,544'],
+  ['(−) Expected Depreciation 2026–2030','d · S(2026)','−3,075'],
+  ['= AVAILABLE SUPPLY','Net units available to meet new demand','1,734'],
+  ['NEW DEMAND (HH growth)','HH(2030) – HH(2026) = 119,717 – 114,561','5,157'],
+  ['HOUSING GAP (Demand − Supply)','Positive = excess demand','+3,422']
+ ]},
+
+/* 13 */ {sec:'MACRO ANALYSIS',type:'table',
+ title:'Development Schedule &amp; Market Entry Timeline',
+ sub:'Analysis Date: February 2026 → Market Entry: February 2030 (48 months)',
+ th:['Phase','Key Activities','Duration','Milestone'],
+ tr:[
+  ['Planning &amp; Concept','Urban planning validation, Flex Living concept, operator selection, unit mix finalisation','Months 1–6','Planning approval confirmed'],
+  ['Design &amp; Permitting','Architectural project (básico + ejecución), municipal permitting, FF&amp;E specification','Months 7–18','Building permit granted'],
+  ['Construction','Site clearance, foundation, structure, enclosure, MEP, fit-out, landscaping','Months 19–42','Certificate of completion'],
+  ['Pre-Opening Operations','Brand strategy, pre-leasing, SOP, team recruitment &amp; training, commissioning','Months 37–48','Operational readiness'],
+  ['Market Entry','Official opening, B2B corporate agreements, stabilisation begins','Month 48 (Feb 2030)','First tenants — lease-up commences'],
+  ['Stabilisation','Gradual absorption to 91% occupancy target','+15 months post-opening','Full stabilisation (May 2031)']
+ ]},
+
+/* 14 */ {sec:'MICRO ANALYSIS',type:'table',
+ title:'Site Reference Sheet: Plot B1, Block M1',
+ sub:'Monte del Pilar Partial Plan · Majadahonda, Madrid',
+ th:['Parameter','Value / Condition'],
+ tr:[
+  ['Net Plot Area','2,410 m²'],
+  ['Total Residential GFA (Buildability)','2,446.96 m²t (FAR 1.015 — conservative; max. 1.25 per Art. 27 Zone 01)'],
+  ['Street Frontages','2 — corner plot: Calle Mare Nostrum / Calle Mar Adriático'],
+  ['Topography','Essentially flat with gentle upward slope toward NE'],
+  ['Current Condition','Vacant serviced finalised plot (suelo finalista), perimeter fencing'],
+  ['Max. Above-Grade Footprint','40% of net plot area (~964 m²)'],
+  ['Max. Below-Grade Footprint','60% of net plot area (~1,446 m²)'],
+  ['Maximum Height','4 storeys (G+3); max. eave height 13.50 m'],
+  ['Conventional BTR Density','~16 indicative units (~153 m²t/unit)'],
+  ['Flex Living Density','Unrestricted (municipal approval per case brief); min. 35 m²/studio'],
+  ['Parking Requirement','1 space per 100 m²t (min. ~25 spaces — accommodated in basement)'],
+  ['All Utilities','Fully installed and operational (water, sewer, electricity, gas, fibre optic)']
+ ]},
+
+/* 15 */ {sec:'MICRO ANALYSIS',type:'table',
+ title:'Neighbourhood Profile &amp; Local Amenities',
+ sub:'Majadahonda — 4th Most Expensive Municipality in the Community of Madrid',
+ th:['Category','Indicator / Amenity','Detail'],
+ tr:[
+  ['Market Position','Price ranking (CoM)','4th most expensive; NW Premium Corridor (with Pozuelo, Boadilla, Las Rozas)'],
+  ['Socioeconomic','Per capita income','5th wealthiest city in Spain; ~€22,550 net (140% of CoM average)'],
+  ['Socioeconomic','Average gross income (IRPF 2019)','€55,651; average disposable income €42,118'],
+  ['Healthcare','Hospital U. Puerta de Hierro','Regional tertiary referral centre; 3,000+ employees; 2.3 km from plot'],
+  ['Education','Schools &amp; Universities','15+ private/international bilingual schools; UFV, UCJC, Universidad Europea nearby'],
+  ['Retail','Shopping destinations','Monte del Pilar SC &lt;500 m; Gran Plaza 2 (Las Rozas) ~5 min; Las Rozas Village ~8 min'],
+  ['Green Space','Monte del Pilar Forest','Protected natural space &lt;800 m; landscaped parks throughout urbanisation'],
+  ['Development Stage','Plot scarcity','Late consolidation phase — B1 is one of the last available finalised plots'],
+  ['Security','Conflict index','Majadahonda Municipal Police Station; very low residential conflict index']
+ ]},
+
+/* 16 */ {sec:'MICRO ANALYSIS',type:'ct',
+ title:'Connectivity &amp; Employment Node Proximity',
+ sub:'Distance / Travel Time from Plot B1, Monte del Pilar',
+ bullets:[
+  '<b>Cercanías C-7 (Majadahonda station): ~1.5 km / 10–12 min walk.</b> Direct to Atocha, Sol, Nuevos Ministerios, Chamartín, T4 Airport (~40 min).',
+  'Madrid CBD (Gran Vía / Castellana): ~25–30 min by car; ~35 min by Cercanías.',
+  '<b>Las Rozas Business Park</b> (Oracle, ING Direct, 30+ multinationals): ~10 min car.',
+  'MAPFRE Campus &amp; Santander City (Boadilla del Monte): ~15 min car.',
+  '<b>80% of Flex Living investors require &lt;20 min from a train station outside M-30</b> (CBRE 2025) — this plot qualifies.'
+ ],ct:'bar-h',
+ cl:['Las Rozas BP','Pozuelo/Aravaca','Santander City','Madrid CBD (car)','Madrid CBD (train)','T4 Airport'],
+ cd:[{label:'Travel Time (min)',data:[10,12,15,28,35,40],backgroundColor:[GR,GR,GR,GO,GO,RE]}],
+ co:{xMin:0,xMax:50}},
+
+/* 17 */ {sec:'MICRO ANALYSIS',type:'ct',
+ title:'Local Rental Market Conditions — Majadahonda',
+ sub:'Supply-Constrained, High-Demand Environment (August 2025 Data)',
+ bullets:[
+  'Average rental price: <b>€15.05/m²/month (+11.65% YoY)</b> — Indomio August 2025.',
+  'Town centre submarket peak: €16.44/m²/month; Monte del Pilar estimate: €14–16/m²/month.',
+  'Average new-build sale price: €3,556/m² | Idealista July 2025: <b>€4,147/m²</b>.',
+  '12-month price change (sales): +8% | 5-year price change: <b>+29–31%</b> (RealAdvisor).',
+  '<b>ZERO institutional Flex Living supply in Majadahonda</b> — primary first-mover market opportunity.'
+ ],ct:'line',
+ cl:['2021','2022','2023','2024','2025'],
+ cd:[{label:'Avg. Rent €/m²/month',data:[11.20,12.40,13.50,13.78,15.05],
+   borderColor:GO,backgroundColor:'rgba(212,175,55,.1)',fill:true,borderWidth:3,pointRadius:5,tension:.35}],
+ co:{yMin:9,yMax:18}},
+
+/* 18 */ {sec:'MICRO ANALYSIS',type:'ct',
+ title:'National Flex Living Market — Investment Momentum 2024–2025',
+ sub:'Spain Flex Living: The Fastest-Growing Asset Class in Living Investment',
+ bullets:[
+  'Total Living sector investment 2024: <b>€4,300M</b> (+30% of total Spanish RE investment) — No.1 asset class (CBRE).',
+  'Flex Living H1 2024: €553M (Colliers) / <b>€708M (CBRE)</b>; Q1 2025: €233M — tripled vs. Q1 prior year.',
+  'Spain Flex Living stock: ~10,000 beds (end 2023) → forecast <b>~20,000 beds by end 2025 (+100%)</b>.',
+  'Madrid: &gt;6,000 beds operational; ~16,000 under development (mainly outside M-30).',
+  'Stabilised Flex Living occupancy: <b>90–95%</b>. Suburban (outside M-30, rail-connected): preferred by <b>42%</b> of investors.'
+ ],ct:'bar',
+ cl:['H1 2023','H2 2023','H1 2024','Q1 2025'],
+ cd:[{label:'Flex Living Investment (€M)',data:[290,320,708,233],backgroundColor:[SL2,SL2,GO,GR]}],
+ co:{yMin:0,yMax:800}},
+
+/* 19 */ {sec:'MICRO ANALYSIS',type:'table',
+ title:'Target Audience: Two Tenant Profiles',
+ sub:'Northwest Corridor Corporate Demand — Profiles A &amp; B',
+ th:['Criterion','Profile A — Expatriate Corporate Professional','Profile B — Domestic Mobile Senior Professional'],
+ tr:[
+  ['Age Range','30–50 years','25–45 years'],
+  ['Origin','EU, LATAM, APAC, USA','Other Spanish regions (Barcelona, Bilbao, Seville…)'],
+  ['Employer Type','Multinational / Large local corporation','Large Corridor corporations; hospitals; private universities'],
+  ['Length of Stay','12–36 months','6–24 months'],
+  ['Acceptable Monthly Rent','€1,600–€2,800/month','€1,200–€2,000/month'],
+  ['Preferred Unit','XL Studio (45–55 m²) or 1-bed (55–65 m²), fully furnished','1-bed with workspace (55–65 m²) or 2-bed (70–80 m²)'],
+  ['Key Requirements','Full furnishing, included services, lease flexibility, community','Full furnishing, included services, lease flexibility, community'],
+  ['Market Gap Met?','✓ Zero institutional Flex Living competitor in Majadahonda','✓ Zero institutional Flex Living competitor in Majadahonda']
+ ]},
+
+/* 20 */ {sec:'MICRO ANALYSIS',type:'table',
+ title:'Recommended Product Concept: Premium Corporate Flex Living',
+ sub:'Monte del Pilar — Corporate Flex Living Concept Summary',
+ th:['Parameter','Specification'],
+ tr:[
+  ['Use','Residential Flex Living for rent (B2C + B2B corporate block agreements)'],
+  ['Unit Mix','50% premium studios (45–55 m²t) + 30% one-bedroom (55–70 m²t) + 20% two-bedroom (70–80 m²t)'],
+  ['Estimated Unit Count','~40–50 units (free density under Flex Living — full GFA optimisation)'],
+  ['Furnishing','Fully furnished with move-in pack + integrated workspace in each unit'],
+  ['Included Services','Wi-Fi, maintenance, weekly cleaning, reception/concierge, sports amenities'],
+  ['Lease Terms','3–12 months flex + renewal option; B2B corporate block-booking available'],
+  ['Target Rent','€20–28/m²/month all-inclusive (premium segment, above conventional market)'],
+  ['Management Model','Professional specialist Flex Living operator (e.g., Greystar Be Casa model)'],
+  ['vs. Conventional BTR (16 units)','~40–50 units → 2.5–3× income multiplication from same GFA'],
+  ['Positioning','First institutional Flex Living product in Majadahonda']
+ ]},
+
+/* 21 */ {sec:'MICRO ANALYSIS',type:'table',
+ title:'Common Area Programme: Community-Building Infrastructure',
+ sub:'15–20% of Total GFA Dedicated to Amenities (Greystar Benchmark)',
+ th:['Space','Function &amp; Rationale','Priority'],
+ tr:[
+  ['Lobby / Welcome Area','Reception desk with concierge and parcel collection. Critical first impression.','ESSENTIAL'],
+  ['Coworking / Business Lounge','2–3 quiet-work booths + 1 meeting room (4–6 people) with video-conferencing.','ESSENTIAL'],
+  ['Social Lounge','Premium communal living room + well-equipped kitchen. Informal meeting point.','ESSENTIAL'],
+  ['Fitness Room / Gym','Compact but high-quality suite (30–40 m²): treadmill, bike, free weights.','HIGHLY REC.'],
+  ['Terrace / Private Garden','Outdoor space with loungers, planting and BBQ. Monte del Pilar natural setting.','HIGHLY REC.'],
+  ['Shared Laundry Room','Communal washers/dryers — reduces per-unit floor area.','RECOMMENDED'],
+  ['Cycle Store / Micromobility Hub','Covered parking for bicycles and e-scooters with charging points.','RECOMMENDED'],
+  ['Cinema / Entertainment Room','Mini cinema or multimedia room (15–25 m²). Premium image differentiator.','OPTIONAL']
+ ]},
+
+/* 22 */ {sec:'MICRO ANALYSIS',type:'ct',
+ title:'Competitive Differentials: Total Amenity Index',
+ sub:'Clapp (1987) Framework — Subject vs. Three Comparable Properties',
+ bullets:[
+  'Subject Project Total Unweighted Amenity Index: <b>2,250</b>.',
+  'COMP 1 (NW Madrid Flex Living, CBRE benchmark): 2,145 | COMP 2 (Premium furnished): 1,933 | COMP 3 (Standard unfurnished): 1,760.',
+  'RAI vs. COMP 1: <b>1.049</b> | RAI vs. COMP 2: <b>1.164</b> | RAI vs. COMP 3: <b>1.278</b>.',
+  'Average Amenity Index (AAI) of comparables: (2,145+1,933+1,760)/3 = 1,946.',
+  '<b>Competitive Position Index (CPI): 2,250/1,946 = 1.156</b> — project is 15.6% superior to market average.'
+ ],ct:'bar-h-grouped',
+ cl:['Location Quality','Noise/Traffic','Natural Env.','Neighbourhood','Healthcare','Mgmt Quality','Coworking','Furnishing','New Construction','Lease Flexibility'],
+ cd:[
+  {label:'Subject B1',data:[115,120,130,130,135,150,150,150,150,145],backgroundColor:GO},
+  {label:'COMP 1',data:[105,100,100,100,100,150,145,150,145,150],backgroundColor:BL},
+  {label:'COMP 2',data:[110,105,108,130,135,100,100,120,130,110],backgroundColor:SL2},
+  {label:'COMP 3',data:[100,100,100,130,100,100,100,100,100,100],backgroundColor:RE}
+ ],co:{xMin:80,xMax:165}},
+
+/* 23 */ {sec:'MICRO ANALYSIS',type:'ct',
+ title:'Competitive Rent Estimation — €21.01/m²/month',
+ sub:'RAI × Known Comparable Rent → Weighted Average (Clapp 1987)',
+ bullets:[
+  'COMP 1 (CBRE Flex Living benchmark): €26.50/m² × RAI 1.049 = <b>€27.80/m²</b>.',
+  'COMP 2 (Premium furnished, Idealista/Engel &amp; Völkers): €17.50/m² × RAI 1.164 = <b>€18.62/m²</b>.',
+  'COMP 3 (Standard unfurnished, Idealista): €14.00/m² × RAI 1.278 = <b>€16.61/m²</b>.',
+  'Estimated achievable rent = (27.80 + 18.62 + 16.61) / 3 = <b>€21.01/m²/month</b>.',
+  'At 2,080 m² NLA and 91% stabilised occupancy: <b>Annual Gross Income = €477,215</b>.'
+ ],ct:'bar',
+ cl:['COMP 1 Known','COMP 1 Est.','COMP 2 Known','COMP 2 Est.','COMP 3 Known','COMP 3 Est.','FINAL EST.'],
+ cd:[{label:'Rent €/m²/month',data:[26.5,27.8,17.5,18.62,14.0,16.61,21.01],
+   backgroundColor:[SL2,BL,SL2,BL,SL2,BL,GR]}],
+ co:{yMin:0,yMax:34}},
+
+/* 24 */ {sec:'MICRO ANALYSIS',type:'absorption'},
+
+/* 25 */ {sec:'MICRO ANALYSIS',type:'table',
+ title:'Strategic Comparison: Conventional BTR vs. Premium Corporate Flex Living',
+ sub:'Investment Decision Matrix — Plot B1, Monte del Pilar',
+ th:['Criterion','Conventional BTR (2–3 Bed)','Corporate Flex Living (Studio/1-Bed)','Advantage'],
+ tr:[
+  ['Units in 2,447 m²t','~16 units','~40–50 units','Flex Living ✓'],
+  ['Revenue Density','Low (few units)','High (more units, same GFA)','Flex Living ✓'],
+  ['Rent per m²','~€14–16/m²/month','~€20–28/m²/month (all-in)','Flex Living ✓'],
+  ['Tenant Profile','Local Majadahonda family','Mobile professional — higher solvency, lower default risk','Flex Living ✓'],
+  ['Typical Lease Length','3–5 years (Spanish law)','6–24 months — more frequent rent resets','Flex Living ✓'],
+  ['Competitive Differentiation','None (abundant supply)','High — zero direct competitor in municipality','Flex Living ✓'],
+  ['Investor Momentum','Slowing','Peak historical (21% of all Living investment — CBRE)','Flex Living ✓'],
+  ['Regulatory Risk','Medium (Spanish Housing Act)','Medium-low (B2B lease, less subject to rent caps)','Flex Living ✓'],
+  ['OPEX / Management','Low','Higher (~30–35% revenues); specialist operator required','BTR (neutral)'],
+  ['Alignment with Latent Demand','Medium','Very high (severe supply deficit of Flex product)','Flex Living ✓']
+ ]},
+
+/* 26 */ {sec:'CONCLUSIONS',type:'table',
+ title:'Integrated Conclusions: Three-Tier Investment Case',
+ sub:'Metropolitan · Macro · Micro — Evidence-Based Recommendation',
+ th:['Analysis Level','Key Finding','Investment Implication'],
+ tr:[
+  ['Metropolitan','Employment-led, demand-induced growth (+22.9% jobs vs. +5.6% population 2013–2023)','Sustained low-vacancy; persistent housing demand pressure'],
+  ['Metropolitan','Real Estate LQ: 0.68 (2013) → 1.49 (2024) — sector gaining structural weight','Growing institutional appetite; positive competitive effect'],
+  ['Metropolitan','Real wage stagnation (income +23.6% vs. inflation +25%)','Flex-oriented mid-to-premium rental opportunities, not ownership'],
+  ['Macro','Positive Housing Gap: +3,422 units (2026–2030)','Structural demand imbalance justifies new residential development'],
+  ['Macro','Population 2030: 316,054; weighted avg. HH size declining to 2.64','Baseline demand independent of migration cycles'],
+  ['Macro','Market entry horizon: February 2030 (48-month timeline)','Quantitative analysis window: 2029–2031'],
+  ['Micro','CPI: 1.156 — project 15.6% superior to market average; achievable rent: €21.01/m²','Rental premium above conventional market; strong absorption'],
+  ['Micro','Lease-up: 15 months; stabilised GPI: €477,215/year at 91% occupancy','Stable, predictable income stream; rapid stabilisation'],
+  ['Micro','Zero institutional Flex Living competitor in Majadahonda','First-mover advantage in premium NW Corridor market'],
+  ['VERDICT','Premium Corporate Flex Living is the optimal use of Plot B1, Monte del Pilar','Develop ~40–50 units; target €20–28/m²; specialist operator; entry 2030']
+ ]}
+];
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+let cur=0;
+const charts={};
+
+// ─────────────────────────────────────────────
+// BULLET HELPER
+// ─────────────────────────────────────────────
+function mkBullet(b){
+  return `<div style="display:flex;gap:12px;align-items:flex-start;">
+    <div class="bdot"></div>
+    <p class="bullet-text">${b}</p>
+  </div>`;
+}
+
+// ─────────────────────────────────────────────
+// RENDERERS
+// ─────────────────────────────────────────────
+function renderSlide(s,i){
+  if(s.type==='title')       return renderTitle();
+  if(s.type==='ct')          return renderCT(s,i);
+  if(s.type==='table')       return renderTable(s);
+  if(s.type==='housing-gap') return renderHousingGap(i);
+  if(s.type==='absorption')  return renderAbsorption(i);
+  return '';
+}
+
+/* ── TITLE ── */
+function renderTitle(){
+  return `
+  <div style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;padding:36px 64px;text-align:center;
+    background:radial-gradient(ellipse at 60% 40%,rgba(212,175,55,.07) 0%,transparent 70%),
+               radial-gradient(ellipse at 30% 70%,rgba(96,165,250,.05) 0%,transparent 60%),
+               var(--navy);position:relative;">
+    <div style="position:absolute;top:0;left:0;right:0;height:3px;
+      background:linear-gradient(90deg,transparent,var(--gold),transparent);"></div>
+    <div style="display:flex;gap:10px;margin-bottom:28px;">
+      ${['METROPOLITAN','MACRO','MICRO'].map(t=>
+        `<span style="background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.4);
+          border-radius:3px;padding:4px 14px;color:var(--gold);
+          font-size:10px;font-weight:700;letter-spacing:1.5px;">${t} ANALYSIS</span>`
+      ).join('')}
+    </div>
+    <h1 style="font-family:'Playfair Display',serif;font-size:52px;font-weight:800;
+      line-height:1.1;color:var(--gold);margin-bottom:0;">Premium Corporate Flex Living</h1>
+    <div style="width:130px;height:3px;background:var(--gold);border-radius:2px;margin:20px auto;"></div>
+    <h2 style="font-family:'DM Sans',sans-serif;font-size:22px;font-weight:400;
+      letter-spacing:5px;text-transform:uppercase;color:#D1D5DB;margin-bottom:22px;">
+      Monte del Pilar · Majadahonda · Madrid
+    </h2>
+    <p style="color:${WH};opacity:.7;font-size:15px;max-width:60%;
+      line-height:1.8;margin-bottom:30px;font-family:'DM Sans',sans-serif;">
+      A comprehensive three-tier market analysis — Metropolitan · Macro · Micro —
+      supporting the investment decision for Plot B1, Block M1,
+      Monte del Pilar Partial Plan.
+    </p>
+    <p style="color:${WH};opacity:.3;font-size:11px;letter-spacing:.8px;
+      font-family:'DM Sans',sans-serif;">
+      A. Carreto · M. Menkes · S. Pallais · A. Sanahuja · R. Montero · J. Urrutia
+    </p>
+    <div style="position:absolute;bottom:0;left:0;right:0;height:3px;
+      background:linear-gradient(90deg,transparent,var(--gold),transparent);"></div>
+  </div>`;
+}
+
+/* ── CHART + TEXT ── */
+function renderCT(s,i){
+  return `
+  <div style="flex:1;min-height:0;overflow:hidden;display:grid;
+    grid-template-columns:1fr 1fr;gap:16px;padding:16px 20px;">
+
+    <!-- LEFT: title + divider + bullets, vertically distributed -->
+    <div style="display:flex;flex-direction:column;justify-content:space-between;
+      min-height:0;overflow:hidden;gap:0;">
+
+      <!-- Title block -->
+      <div style="flex-shrink:0;">
+        <h2 class="slide-title" style="margin-bottom:6px;">${s.title}</h2>
+        <p class="slide-sub">${s.sub}</p>
+        <div class="gold-divider" style="width:50px;margin-top:10px;"></div>
+      </div>
+
+      <!-- Bullet block — takes remaining space, scrolls if needed -->
+      <div style="flex:1;overflow-y:auto;padding-right:6px;
+        min-height:0;display:flex;flex-direction:column;
+        justify-content:center;gap:12px;margin-top:14px;">
+        ${s.bullets.map(mkBullet).join('')}
+      </div>
+
+    </div>
+
+    <!-- RIGHT: chart — position:relative + overflow:hidden, canvas is absolute -->
+    <div class="chart-wrap">
+      <canvas id="cv${i}"></canvas>
+    </div>
+
+  </div>`;
+}
+
+/* ── TABLE ── */
+function renderTable(s){
+  function cc(v){
+    if(typeof v!=='string') return '';
+    if(v.includes('ESSENTIAL')) return 'c-essential';
+    if(v.includes('HIGHLY'))    return 'c-high';
+    if(v.includes('RECOMMENDED')||v.includes('OPTIONAL')) return 'c-rec';
+    if(v.includes('Flex Living ✓')) return 'c-flex';
+    if(v.includes('VERDICT'))   return 'c-verdict';
+    return '';
+  }
+  return `
+  <div style="flex:1;min-height:0;overflow:hidden;display:flex;
+    flex-direction:column;padding:14px 20px;">
+    <h2 class="slide-title" style="margin-bottom:5px;">${s.title}</h2>
+    <p class="slide-sub" style="margin-bottom:10px;">${s.sub}</p>
+    <div class="gold-divider" style="width:50px;margin-bottom:12px;"></div>
+    <div style="flex:1;min-height:0;overflow:hidden;
+      background:rgba(55,65,81,.18);border-radius:10px;
+      border:1px solid rgba(212,175,55,.18);overflow-y:auto;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead class="tbl-head">
+          <tr>${s.th.map(h=>`<th>${h}</th>`).join('')}</tr>
+        </thead>
+        <tbody class="tbl-body">
+          ${s.tr.map(row=>`<tr>${row.map(cell=>`
+            <td class="${cc(cell)}" style="color:${cc(cell)?'':''+WH};">${cell}</td>`
+          ).join('')}</tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+/* ── HOUSING GAP ── */
+function renderHousingGap(i){
+  return `
+  <div style="flex:1;min-height:0;overflow:hidden;display:grid;
+    grid-template-columns:1fr 1fr;gap:16px;padding:16px 20px;">
+
+    <div style="display:flex;flex-direction:column;justify-content:space-between;
+      min-height:0;overflow:hidden;">
+      <div style="flex-shrink:0;">
+        <h2 class="slide-title" style="margin-bottom:6px;">Housing Market Strength: The 3,422 Unit Gap</h2>
+        <p class="slide-sub">New Demand vs. Available Supply — 2026–2030 Horizon</p>
+        <div class="gold-divider" style="width:50px;margin-top:10px;margin-bottom:14px;"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;">
+          <div class="kpi-box">
+            <div style="font-size:26px;font-weight:800;color:${GO};font-family:'Playfair Display',serif;">5,157</div>
+            <div style="font-size:11px;color:${WH};opacity:.7;margin-top:3px;">New Demand (units)</div>
+          </div>
+          <div class="kpi-box">
+            <div style="font-size:26px;font-weight:800;color:${BL};font-family:'Playfair Display',serif;">1,734</div>
+            <div style="font-size:11px;color:${WH};opacity:.7;margin-top:3px;">Available Supply</div>
+          </div>
+          <div class="kpi-box" style="border-color:#16a34a;">
+            <div style="font-size:26px;font-weight:800;color:#4ade80;font-family:'Playfair Display',serif;">+3,422</div>
+            <div style="font-size:11px;color:${WH};opacity:.7;margin-top:3px;">Housing Gap ✓</div>
+          </div>
+        </div>
+      </div>
+      <div style="flex:1;overflow-y:auto;padding-right:6px;min-height:0;
+        display:flex;flex-direction:column;justify-content:center;gap:10px;">
+        ${[
+          'New demand from household growth (2026→2030): <b>5,157 units</b>.',
+          'Available supply (completions + adjustments): <b>1,734 units</b>.',
+          '<b>HOUSING GAP = +3,422 units</b> — positive gap confirms excess demand.',
+          'Supply = 3,250 completions + 3,103 excess vacant − 1,544 structural vacancy adj. − 3,075 depreciation.',
+          'Sensitivity: gap remains positive at 1.8% pop growth (→ 2,258) and +10% completions (→ 3,097).'
+        ].map(mkBullet).join('')}
+      </div>
+    </div>
+
+    <!-- Two stacked labelled chart wrappers -->
+    <div style="display:flex;flex-direction:column;gap:12px;min-height:0;overflow:hidden;">
+      <div class="chart-wrap-labelled" style="flex:1;">
+        <div class="clabel">Demand vs. Supply (units)</div>
+        <div class="cinner"><canvas id="cvGapA${i}"></canvas></div>
+      </div>
+      <div class="chart-wrap-labelled" style="flex:1;">
+        <div class="clabel">Sensitivity Analysis — Housing Gap</div>
+        <div class="cinner"><canvas id="cvGapB${i}"></canvas></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ── ABSORPTION ── */
+function renderAbsorption(i){
+  return `
+  <div style="flex:1;min-height:0;overflow:hidden;display:grid;
+    grid-template-columns:1fr 1fr;gap:16px;padding:16px 20px;">
+
+    <div style="display:flex;flex-direction:column;justify-content:space-between;
+      min-height:0;overflow:hidden;">
+      <div style="flex-shrink:0;">
+        <h2 class="slide-title" style="margin-bottom:6px;">Absorption Analysis &amp; Gross Income Schedule</h2>
+        <p class="slide-sub">44-Unit Project — Lease-Up: 15 Months (Year 2 Stabilisation)</p>
+        <div class="gold-divider" style="width:50px;margin-top:10px;margin-bottom:14px;"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+          <div class="kpi-box">
+            <div style="font-size:26px;font-weight:800;color:${GO};font-family:'Playfair Display',serif;">€21.01</div>
+            <div style="font-size:11px;color:${WH};opacity:.7;margin-top:3px;">Achievable Rent /m²/mo.</div>
+          </div>
+          <div class="kpi-box">
+            <div style="font-size:26px;font-weight:800;color:${GR};font-family:'Playfair Display',serif;">15 mo.</div>
+            <div style="font-size:11px;color:${WH};opacity:.7;margin-top:3px;">Lease-Up Period</div>
+          </div>
+          <div class="kpi-box">
+            <div style="font-size:26px;font-weight:800;color:${BL};font-family:'Playfair Display',serif;">€477k</div>
+            <div style="font-size:11px;color:${WH};opacity:.7;margin-top:3px;">Stabilised GPI / Year</div>
+          </div>
+          <div class="kpi-box" style="border-color:#16a34a;">
+            <div style="font-size:26px;font-weight:800;color:#4ade80;font-family:'Playfair Display',serif;">91%</div>
+            <div style="font-size:11px;color:${WH};opacity:.7;margin-top:3px;">Stabilised Occupancy</div>
+          </div>
+        </div>
+      </div>
+      <div style="flex:1;overflow-y:auto;padding-right:6px;min-height:0;
+        display:flex;flex-direction:column;justify-content:center;gap:10px;">
+        ${[
+          'Effective market demand (EDm): 60 units/year. Competing market supply: 1,000 units/year.',
+          'Fair market share: 44/1,000 = 0.044. Adjusted (×CPI 1.156): <b>0.051</b>.',
+          'Annual project absorption: 0.051 × 60 = <b>36 units/year</b>.',
+          'Lease-up period: 44/36 = 1.22 years ≈ <b>15 months</b>.',
+          'Annual GPI (100% occ.): 2,080 × €21.01 × 12 = <b>€524,412</b> → stabilised at 91%: <b>€477,215</b>.'
+        ].map(mkBullet).join('')}
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px;min-height:0;overflow:hidden;">
+      <div class="chart-wrap-labelled" style="flex:1;">
+        <div class="clabel">Units: Occupied vs. Available (44 total)</div>
+        <div class="cinner"><canvas id="cvAbsA${i}"></canvas></div>
+      </div>
+      <div class="chart-wrap-labelled" style="flex:1;">
+        <div class="clabel">Annual Gross Potential Income (€)</div>
+        <div class="cinner"><canvas id="cvAbsB${i}"></canvas></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ─────────────────────────────────────────────
+// BUILD DOM
+// ─────────────────────────────────────────────
+function buildSlides(){
+  const c=document.getElementById('slidesContainer');
+  SLIDES.forEach((s,i)=>{
+    const d=document.createElement('div');
+    d.id='sl'+i; d.className='slide';
+    if(i===0) d.style.display='flex';
+    d.innerHTML=renderSlide(s,i);
+    c.appendChild(d);
+  });
+  buildDots(); updateNav();
+}
+
+// ─────────────────────────────────────────────
+// CHART ENGINE
+// ─────────────────────────────────────────────
+Chart.defaults.color=WH;
+Chart.defaults.font.family="'DM Sans',sans-serif";
+Chart.defaults.font.size=10;
+
+function mkChart(id,type,data,opts){
+  if(charts[id]){charts[id].destroy();delete charts[id];}
+  const cv=document.getElementById(id);
+  if(!cv) return;
+  charts[id]=new Chart(cv,{type,data,
+    options:{responsive:true,maintainAspectRatio:false,animation:false,...opts}});
+}
+
+function axes(horiz,co={}){
+  const g={color:GRID}; const tk={color:WH,font:{size:10}};
+  if(horiz) return{
+    x:{grid:g,ticks:tk,...(co.xMin!=null?{min:co.xMin}:{}),...(co.xMax!=null?{max:co.xMax}:{})},
+    y:{grid:g,ticks:{...tk,font:{size:9}}}
+  };
+  return{
+    x:{grid:g,ticks:tk},
+    y:{grid:g,ticks:tk,...(co.yMin!=null?{min:co.yMin}:{}),...(co.yMax!=null?{max:co.yMax}:{})}
+  };
+}
+
+const LEG={labels:{color:WH,font:{size:10},boxWidth:10,padding:8}};
+
+function initCharts(idx){
+  const s=SLIDES[idx]; if(!s) return;
+  if(s.type==='ct'){
+    const t=s.ct; const o=s.co||{}; const id='cv'+idx;
+    if(t==='line')
+      mkChart(id,'line',{labels:s.cl,datasets:s.cd},{plugins:{legend:LEG},scales:axes(false,o)});
+    if(t==='bar')
+      mkChart(id,'bar',{labels:s.cl,datasets:s.cd},{plugins:{legend:LEG},scales:axes(false,o)});
+    if(t==='bar-h')
+      mkChart(id,'bar',{labels:s.cl,datasets:s.cd},{indexAxis:'y',plugins:{legend:LEG},scales:axes(true,o)});
+    if(t==='bar-grouped')
+      mkChart(id,'bar',{labels:s.cl,datasets:s.cd},{plugins:{legend:LEG},scales:axes(false,o)});
+    if(t==='bar-h-grouped')
+      mkChart(id,'bar',{labels:s.cl,datasets:s.cd},{indexAxis:'y',plugins:{legend:LEG},scales:axes(true,o)});
+    if(t==='bar-h-stacked')
+      mkChart(id,'bar',{labels:s.cl,datasets:s.cd},{indexAxis:'y',plugins:{legend:LEG},
+        scales:{x:{stacked:true,grid:{color:GRID},ticks:{color:WH,font:{size:10}}},
+                y:{stacked:true,grid:{color:GRID},ticks:{color:WH,font:{size:9}}}}});
+    if(t==='bar-h-colored')
+      mkChart(id,'bar',{labels:s.cl,datasets:s.cd},{indexAxis:'y',plugins:{legend:{display:false}},
+        scales:{x:{grid:{color:GRID},ticks:{color:WH,font:{size:10}}},
+                y:{grid:{color:GRID},ticks:{color:WH,font:{size:9}}}}});
+  }
+  if(s.type==='housing-gap'){
+    mkChart('cvGapA'+idx,'bar',{
+      labels:['New Demand','Available Supply','Housing Gap'],
+      datasets:[{label:'Units',data:[5157,1734,3422],backgroundColor:[GO,SL2,'#4ade80']}]
+    },{plugins:{legend:{display:false}},scales:axes(false,{yMin:0})});
+    mkChart('cvGapB'+idx,'bar',{
+      labels:['Base Case','Lower Pop (1.8%)','Slower HH Decline','10% More Completions'],
+      datasets:[{label:'Housing Gap',data:[3422,2258,2522,3097],backgroundColor:[GO,BL,BL,BL]}]
+    },{indexAxis:'y',plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:GRID},ticks:{color:WH,font:{size:10}}},
+              y:{grid:{color:GRID},ticks:{color:WH,font:{size:9}}}}});
+  }
+  if(s.type==='absorption'){
+    mkChart('cvAbsA'+idx,'bar',{
+      labels:['2026 (Open)','2027 (Yr 1)','2028 (Yr 2)','2029 (Stab.)','2030 (Stab.)'],
+      datasets:[
+        {label:'Occupied',data:[26,38,44,40,40],backgroundColor:GO,stack:'a'},
+        {label:'Available',data:[18,6,0,4,4],backgroundColor:SL2,stack:'a'}
+      ]
+    },{plugins:{legend:LEG},
+      scales:{x:{stacked:true,grid:{color:GRID},ticks:{color:WH,font:{size:9}}},
+              y:{stacked:true,max:48,grid:{color:GRID},ticks:{color:WH,font:{size:10}}}}});
+    mkChart('cvAbsB'+idx,'bar',{
+      labels:['2026','2027','2028','2029','2030'],
+      datasets:[{label:'Gross Income (€)',data:[314647,450994,524412,477215,477215],
+        backgroundColor:[BL,BL,GO,GR,GR]}]
+    },{plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:GRID},ticks:{color:WH,font:{size:10}}},
+              y:{grid:{color:GRID},ticks:{color:WH,font:{size:10},
+                callback:v=>'€'+(v/1000).toFixed(0)+'k'}}}});
+  }
+}
+
+// ─────────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────────
+function navigate(dir){
+  const prev=cur;
+  cur=Math.max(0,Math.min(SLIDES.length-1,cur+dir));
+  if(prev===cur) return;
+  document.getElementById('sl'+prev).style.display='none';
+  document.getElementById('sl'+cur).style.display='flex';
+  updateNav();
+  requestAnimationFrame(()=>initCharts(cur));
+}
+
+function goTo(i){
+  if(i===cur) return;
+  document.getElementById('sl'+cur).style.display='none';
+  cur=i;
+  document.getElementById('sl'+cur).style.display='flex';
+  updateNav();
+  requestAnimationFrame(()=>initCharts(cur));
+}
+
+function updateNav(){
+  const s=SLIDES[cur]; const total=SLIDES.length;
+  const sc=SEC_COLOR[s.sec]||GO;
+  const b=document.getElementById('sectionBadge');
+  b.textContent=s.sec; b.style.background=sc; b.style.color=N;
+  document.getElementById('slideCounter').textContent=(cur+1)+' / '+total;
+  document.getElementById('footerCounter').textContent=(cur+1)+' / '+total;
+  document.getElementById('btnPrev').disabled=cur===0;
+  document.getElementById('btnNext').disabled=cur===total-1;
+  document.querySelectorAll('.pdot').forEach((d,i)=>{
+    d.style.width=i===cur?'16px':'6px';
+    d.style.background=i===cur?GO:(SEC_COLOR[SLIDES[i].sec]||GO)+'55';
+  });
+}
+
+function buildDots(){
+  const c=document.getElementById('progressDots'); c.innerHTML='';
+  SLIDES.forEach((_,i)=>{
+    const d=document.createElement('div');
+    d.className='pdot'; d.title='Slide '+(i+1);
+    d.style.cssText='height:6px;border-radius:3px;cursor:pointer;transition:all .2s;';
+    d.onclick=()=>goTo(i); c.appendChild(d);
+  });
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowDown') navigate(1);
+  if(e.key==='ArrowLeft'||e.key==='ArrowUp')   navigate(-1);
+});
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+buildSlides();
+requestAnimationFrame(()=>initCharts(0));
+</script>
+</html>
